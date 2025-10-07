@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApexLib - Smart Library Management System</title>
+    <!-- Load Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for mobile-first design and aesthetics */
+        body { font-family: "Inter", sans-serif; background-color: #f8fafc; }
+        .card { transition: all 0.3s ease; border-radius: 12px; }
+        .btn-primary { padding: 12px 20px; font-weight: 600; }
+        .nav-link.active { border-bottom: 3px solid #6366f1; font-weight: 700; color: #4338ca; }
+        .table-row-status-overdue { background-color: #fef2f2; border-left: 5px solid #ef4444; }
+        /* Ensure inputs have good touch targets */
+        input[type="text"], input[type="password"], input[type="number"] { min-height: 44px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Global App Container -->
+    <div id="app" class="flex flex-col min-h-screen">
+
+        <!-- Header (Visible when logged in) -->
+        <header id="header" class="bg-white shadow-lg sticky top-0 z-10 hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-indigo-600">ApexLib</h1>
+                
+                <!-- Main Nav -->
+                <nav class="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+                    <button id="dashboardNav" onclick="ApexLibFrontend.showDashboard()" 
+                            class="nav-link py-1 px-2 sm:px-4 text-gray-600 hover:text-indigo-800 transition">Dashboard</button>
+                    <button id="adminNav" onclick="ApexLibFrontend.showAdminView()" 
+                            class="nav-link py-1 px-2 sm:px-4 text-gray-600 hover:text-indigo-800 transition hidden">Admin Tools</button>
+                </nav>
+                
+                <!-- User Info -->
+                <div class="flex items-center space-x-3 text-sm">
+                    <span id="userGreeting" class="font-medium text-gray-700 hidden sm:inline"></span>
+                    <button onclick="ApexLibFrontend.logout()" class="bg-red-500 hover:bg-red-600 transition duration-150 py-1 px-3 rounded-lg text-white text-sm">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow p-4 sm:p-6 lg:p-8">
+            <div class="max-w-7xl mx-auto">
+                
+                <!-- View 1: Login/Registration (Default View) -->
+                <div id="loginView" class="flex justify-center items-center min-h-[80vh]">
+                    <div class="bg-white p-6 sm:p-10 rounded-xl shadow-2xl w-full max-w-md card">
+                        <h2 class="text-3xl font-extrabold text-center text-indigo-600 mb-6">ApexLib Login</h2>
+                        
+                        <form id="loginForm" class="space-y-5">
+                            <div>
+                                <label for="loginId" class="block text-sm font-medium text-gray-700">Library ID</label>
+                                <input type="text" id="loginId" value="student101" required
+                                       class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-lg">
+                            </div>
+                            <div>
+                                <label for="loginPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                                <input type="password" id="loginPassword" value="password" required
+                                       class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-lg">
+                            </div>
+                            <button type="submit" class="w-full btn-primary bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                                Secure Log In (R2)
+                            </button>
+                            <p id="loginMessage" class="text-sm text-center font-medium pt-2"></p>
+                        </form>
+
+                        <div class="mt-6 border-t pt-6 text-center">
+                            <p class="text-sm text-gray-600">
+                                New user? 
+                                <a href="#" onclick="alert('R1: Registration Form Implementation - calls POST /api/users/register')" 
+                                   class="text-indigo-600 hover:text-indigo-800 font-medium transition">
+                                    Register Here (R1)
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- View 2: Dashboard (Search and History) -->
+                <div id="dashboardView" class="hidden space-y-8">
+                    
+                    <!-- Section: Book Search (R4, R5, R7) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Catalog Search (R4, R5, R7)</h3>
+                        <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                            <input type="text" id="searchQuery" placeholder="Search by Title, Author, ISBN, or Category..."
+                                   class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 text-base">
+                            <button onclick="ApexLibFrontend.searchBooks()" class="btn-primary bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                                Search
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Author</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Available (R7)</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action (R8)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="searchResultsBody" class="bg-white divide-y divide-gray-200">
+                                    <tr><td colspan="4" class="py-4 text-center text-gray-500">Search results will appear here.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Section: User History (R10) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">My Borrowing History (R10)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Book Title</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Borrowed</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="borrowingHistoryBody" class="bg-white divide-y divide-gray-200">
+                                    <tr><td colspan="4" class="py-4 text-center text-gray-500">Loading your history...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- View 3: Admin Tools (R6, R9) -->
+                <div id="adminView" class="hidden space-y-8">
+                    <h2 class="text-3xl font-extrabold text-gray-800">Administrator & Staff Tools (R3)</h2>
+                    
+                    <!-- Section: Book Creation (R6) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-2xl font-bold text-indigo-600 mb-4">Add New Book (R6)</h3>
+                        <form id="addBookForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="bookTitle" class="block text-sm font-medium text-gray-700">Title</label>
+                                <input type="text" id="bookTitle" required class="mt-1 block w-full p-3 border rounded-lg">
+                            </div>
+                            <div>
+                                <label for="bookAuthor" class="block text-sm font-medium text-gray-700">Author Name</label>
+                                <input type="text" id="bookAuthor" required class="mt-1 block w-full p-3 border rounded-lg">
+                            </div>
+                            <div>
+                                <label for="bookISBN" class="block text-sm font-medium text-gray-700">ISBN (Unique)</label>
+                                <input type="text" id="bookISBN" required class="mt-1 block w-full p-3 border rounded-lg">
+                            </div>
+                            <div>
+                                <label for="bookCopies" class="block text-sm font-medium text-gray-700">Total Copies</label>
+                                <input type="number" id="bookCopies" value="1" min="1" required class="mt-1 block w-full p-3 border rounded-lg">
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="w-full btn-primary bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                                    Add Book to Catalog (R6)
+                                </button>
+                                <p id="addBookMessage" class="text-sm text-center font-medium pt-2"></p>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Section: Book Return (R9) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <h3 class="text-2xl font-bold text-indigo-600 mb-4">Process Book Returns (R9)</h3>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Record ID</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User ID</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Book Title</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action (R9)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="returnRecordsBody" class="bg-white divide-y divide-gray-200">
+                                    <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading pending borrowings...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api'; // The base URL for your Spring Boot/Django API
+
+        const ApexLibFrontend = {
+            // State variables
+            isLoggedIn: false,
+            userRole: null,
+
+            // --- View Management ---
+
+            showView(viewId) {
+                // Hide all main views
+                document.getElementById('loginView').classList.add('hidden');
+                document.getElementById('dashboardView').classList.add('hidden');
+                document.getElementById('adminView').classList.add('hidden');
+                document.getElementById('header').classList.add('hidden');
+
+                // Reset navigation styles
+                document.getElementById('dashboardNav').classList.remove('active');
+                document.getElementById('adminNav').classList.remove('active');
+
+                // Show the requested view
+                if (viewId === 'loginView') {
+                    document.getElementById('loginView').classList.remove('hidden');
+                } else {
+                    document.getElementById('header').classList.remove('hidden');
+                    document.getElementById(viewId).classList.remove('hidden');
+                    
+                    // Set active nav link
+                    if (viewId === 'dashboardView') document.getElementById('dashboardNav').classList.add('active');
+                    if (viewId === 'adminView') document.getElementById('adminNav').classList.add('active');
+                }
+            },
+
+            showDashboard() {
+                this.searchBooks();
+                this.loadBorrowingHistory();
+                this.showView('dashboardView');
+            },
+
+            showAdminView() {
+                 if (this.userRole === 'Admin' || this.userRole === 'Staff') {
+                    this.loadRecordsForReturn();
+                    this.showView('adminView');
+                } else {
+                    // R3: Security check
+                    alert('Access Denied: Only Admins or Staff can access this view.');
+                    this.showDashboard(); 
+                }
+            },
+
+            // --- Core Authentication (R2, R3) ---
+
+            checkAuth() {
+                const token = localStorage.getItem('jwtToken');
+                const role = localStorage.getItem('userRole');
+
+                if (token && role) {
+                    this.isLoggedIn = true;
+                    this.userRole = role;
+                    
+                    document.getElementById('userGreeting').textContent = `Welcome, ${this.userRole}!`;
+                    
+                    // R3: Toggle Admin Navigation Link
+                    if (role === 'Admin' || role === 'Staff') {
+                        document.getElementById('adminNav').classList.remove('hidden');
+                    } else {
+                        document.getElementById('adminNav').classList.add('hidden');
+                    }
+                    
+                    this.showDashboard();
+                } else {
+                    this.isLoggedIn = false;
+                    this.userRole = null;
+                    this.showView('loginView');
+                }
+            },
+
+            // R2: Login Handler
+            handleLogin: async function(event) {
+                event.preventDefault();
+                const libraryId = document.getElementById('loginId').value;
+                const password = document.getElementById('loginPassword').value;
+                const messageElement = document.getElementById('loginMessage');
+                messageElement.textContent = 'Authenticating...';
+                messageElement.className = 'text-sm text-center font-medium pt-2 text-gray-500';
+
+                try {
+                    // Placeholder for actual API call to R2 endpoint
+                    const response = await fetch(`${API_BASE_URL}/users/login`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ library_id: libraryId, password: password })
+                    });
+                    
+                    // --- START Mock Login ---
+                    // Replace this block with actual response handling in a real implementation
+                    const mockRole = (libraryId.toLowerCase().includes('admin')) ? 'Admin' : 
+                                     (libraryId.toLowerCase().includes('staff')) ? 'Staff' : 'Student';
+                    localStorage.setItem('jwtToken', 'mock-jwt-token-' + libraryId);
+                    localStorage.setItem('userRole', mockRole);
+                    messageElement.textContent = `[DEMO SUCCESS]: Logged in as ${mockRole}.`;
+                    messageElement.className = 'text-sm text-center font-medium pt-2 text-blue-600';
+                    this.checkAuth();
+                    // --- END Mock Login ---
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        localStorage.setItem('jwtToken', data.token); 
+                        localStorage.setItem('userRole', data.role); 
+                        this.checkAuth();
+                    } else {
+                         // The mock success above overrides real API errors for demonstration
+                         // In a real app, you would handle the error here:
+                         // const errorData = await response.json();
+                         // messageElement.textContent = `Login failed: ${errorData.message}`;
+                         // messageElement.className = 'text-sm text-center font-medium pt-2 text-red-600';
+                    }
+                } catch (error) {
+                    messageElement.textContent = 'Network or API error. Check console.';
+                    messageElement.className = 'text-sm text-center font-medium pt-2 text-red-600';
+                    console.error('Login error:', error);
+                }
+            },
+
+            // R2: Logout Handler
+            logout() {
+                localStorage.removeItem('jwtToken');
+                localStorage.removeItem('userRole');
+                this.checkAuth();
+                document.getElementById('loginMessage').textContent = 'You have been securely logged out.';
+                document.getElementById('loginMessage').className = 'text-sm text-center font-medium pt-2 text-gray-600';
+            },
+            
+            // --- Dashboard Features (R4, R5, R7, R8, R10) ---
+
+            // R4: Advanced Search
+            searchBooks: async function() {
+                const query = document.getElementById('searchQuery').value;
+                const resultsBody = document.getElementById('searchResultsBody');
+                resultsBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">Searching catalog...</td></tr>';
+                const token = localStorage.getItem('jwtToken');
+                
+                try {
+                    // Placeholder for API call (R4, R5)
+                    // const response = await fetch(`${API_BASE_URL}/books/search?query=${query}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    
+                    // Mock Data for demonstration
+                    let books = [
+                        { book_id: 101, title: 'The Atomic Habits', author_name: 'J. Smith', isbn: '12345', available_copies: 2 },
+                        { book_id: 102, title: 'Deep Work', author_name: 'C. Newton', isbn: '67890', available_copies: 0 },
+                        { book_id: 103, title: 'The Great Gatsby', author_name: 'F. Scott', isbn: '11223', available_copies: 5 }
+                    ];
+
+                    // Display results (R5, R7)
+                    this.renderSearchResults(books);
+
+                } catch (error) {
+                    resultsBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-red-500">Failed to connect to the catalog API.</td></tr>';
+                    console.error('Search error:', error);
+                }
+            },
+
+            renderSearchResults(books) {
+                const resultsBody = document.getElementById('searchResultsBody');
+                resultsBody.innerHTML = '';
+                
+                if (books.length === 0) {
+                    resultsBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">No books found.</td></tr>';
+                    return;
+                }
+
+                books.forEach(book => {
+                    const available = book.available_copies > 0;
+                    resultsBody.innerHTML += `
+                        <tr class="hover:bg-gray-100">
+                            <td class="px-3 py-3 whitespace-nowrap font-medium text-indigo-600 cursor-pointer" 
+                                onclick="ApexLibFrontend.viewBookDetails(${book.book_id})">${book.title}</td>
+                            <td class="px-3 py-3 whitespace-nowrap">${book.author_name}</td>
+                            <td class="px-3 py-3 whitespace-nowrap text-center">
+                                <span class="font-bold ${available ? 'text-green-600' : 'text-red-600'}">${book.available_copies}</span>
+                            </td>
+                            <td class="px-3 py-3 whitespace-nowrap">
+                                ${available 
+                                    ? `<button onclick="ApexLibFrontend.borrowBook(${book.book_id})" class="text-xs bg-yellow-500 hover:bg-yellow-600 text-white p-2 rounded-md shadow-md transition duration-150">Borrow (R8)</button>` 
+                                    : `<span class="text-xs text-gray-500">Unavailable</span>`}
+                            </td>
+                        </tr>
+                    `;
+                });
+            },
+            
+            // R8: Book Borrowing (Transaction)
+            borrowBook: async function(bookId) {
+                const token = localStorage.getItem('jwtToken');
+                
+                // CRITICAL: R8 requires an atomic transaction on the backend
+                if (!confirm('Confirm borrowing? This triggers an atomic database transaction (R8) on the backend.')) return;
+                
+                try {
+                    // Placeholder for API call (R8)
+                    const response = await fetch(`${API_BASE_URL}/borrow/${bookId}`, {
+                        method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                    });
+
+                    // Mock success response
+                    alert('✅ Book borrowed successfully! (Transaction R8 completed: Insert record & Decrement available_copies)');
+                    this.searchBooks(); 
+                    this.loadBorrowingHistory();
+                    
+                } catch (error) {
+                    alert('❌ Network error during borrowing.');
+                    console.error('Borrow error:', error);
+                }
+            },
+            
+            // R10: User History
+            loadBorrowingHistory: async function() {
+                const historyBody = document.getElementById('borrowingHistoryBody');
+                historyBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">Loading history...</td></tr>';
+                const token = localStorage.getItem('jwtToken');
+
+                try {
+                    // Placeholder for API call (R10)
+                    // const response = await fetch(`${API_BASE_URL}/records/history/me`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    
+                    // Mock Data
+                    const records = [
+                        { record_id: 1, book_title: 'The Great Gatsby', borrow_date: '2025-05-01', due_date: '2025-05-15', is_returned: false },
+                        { record_id: 2, book_title: 'Deep Work', borrow_date: '2025-04-10', due_date: '2025-04-24', is_returned: true },
+                        { record_id: 3, book_title: 'Introduction to SQL', borrow_date: '2025-10-01', due_date: '2025-10-15', is_returned: false }
+                    ];
+
+                    this.renderBorrowingHistory(records);
+
+                } catch (error) {
+                    historyBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-red-500">Failed to load borrowing history.</td></tr>';
+                    console.error('History error:', error);
+                }
+            },
+
+            renderBorrowingHistory(records) {
+                const historyBody = document.getElementById('borrowingHistoryBody');
+                historyBody.innerHTML = '';
+                if (records.length === 0) { historyBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">No borrowing records found.</td></tr>'; return; }
+                
+                const today = new Date();
+
+                records.forEach(record => {
+                    const dueDate = new Date(record.due_date);
+                    let statusText = record.is_returned ? 'Returned' : 'Borrowed';
+                    let statusClass = 'text-blue-600';
+                    let rowClass = '';
+
+                    if (!record.is_returned && dueDate < today) {
+                        statusText = 'OVERDUE 🔴';
+                        statusClass = 'text-red-700 font-bold';
+                        rowClass = 'table-row-status-overdue';
+                    } else if (!record.is_returned) {
+                        statusClass = 'text-green-600 font-medium';
+                    }
+
+                    historyBody.innerHTML += `
+                        <tr class="hover:bg-gray-100 ${rowClass}">
+                            <td class="px-3 py-3 whitespace-nowrap">${record.book_title}</td>
+                            <td class="px-3 py-3 whitespace-nowrap">${record.borrow_date}</td>
+                            <td class="px-3 py-3 whitespace-nowrap">${record.due_date}</td>
+                            <td class="px-3 py-3 whitespace-nowrap">
+                                <span class="${statusClass}">${statusText}</span>
+                            </td>
+                        </tr>
+                    `;
+                });
+            },
+            
+            // --- Admin Features (R6, R9) ---
+            
+            // R6: Book Creation
+            addBook: async function(event) {
+                event.preventDefault();
+                const token = localStorage.getItem('jwtToken');
+                const title = document.getElementById('bookTitle').value;
+                const author = document.getElementById('bookAuthor').value;
+                const isbn = document.getElementById('bookISBN').value;
+                const copies = parseInt(document.getElementById('bookCopies').value);
+                const messageElement = document.getElementById('addBookMessage');
+                messageElement.textContent = 'Adding book...';
+                
+                if (this.userRole !== 'Admin' && this.userRole !== 'Staff') {
+                    messageElement.textContent = 'R3: Permission Denied.';
+                    messageElement.className = 'text-sm text-center font-medium pt-2 text-red-600';
+                    return;
+                }
+
+                try {
+                    // Placeholder for API call (R6)
+                    const response = await fetch(`${API_BASE_URL}/books`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ title, author_name: author, isbn, total_copies: copies })
+                    });
+                    
+                    // Mock success
+                    messageElement.textContent = `✅ Successfully added "${title}" (R6).`;
+                    messageElement.className = 'text-sm text-center font-medium pt-2 text-green-600';
+                    document.getElementById('addBookForm').reset();
+                    this.searchBooks();
+                    
+                } catch (error) {
+                    messageElement.textContent = 'Error adding book.';
+                    messageElement.className = 'text-sm text-center font-medium pt-2 text-red-600';
+                    console.error('Add Book error:', error);
+                }
+            },
+
+            // R9: Load records pending return (is_returned = FALSE)
+            loadRecordsForReturn: async function() {
+                const recordsBody = document.getElementById('returnRecordsBody');
+                recordsBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-gray-500">Fetching pending returns...</td></tr>';
+                const token = localStorage.getItem('jwtToken');
+
+                try {
+                    // Placeholder for API call (R9 - fetching)
+                    // const response = await fetch(`${API_BASE_URL}/records/pending-returns`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    
+                    // Mock Data
+                    const pendingRecords = [
+                        { record_id: 201, book_title: 'Introduction to SQL', user_id: 101, due_date: '2025-10-15' },
+                        { record_id: 202, book_title: 'The Great Gatsby', user_id: 102, due_date: '2025-05-15' }, // Overdue
+                        { record_id: 203, book_title: 'Advanced Java', user_id: 103, due_date: '2025-11-20' }
+                    ];
+
+                    recordsBody.innerHTML = '';
+                    pendingRecords.forEach(record => {
+                        const isOverdue = new Date(record.due_date) < new Date();
+                        const rowClass = isOverdue ? 'table-row-status-overdue' : 'hover:bg-gray-100';
+
+                        recordsBody.innerHTML += `
+                            <tr class="${rowClass}">
+                                <td class="px-3 py-3 whitespace-nowrap">${record.record_id}</td>
+                                <td class="px-3 py-3 whitespace-nowrap">User ${record.user_id}</td>
+                                <td class="px-3 py-3 whitespace-nowrap font-medium">${record.book_title}</td>
+                                <td class="px-3 py-3 whitespace-nowrap ${isOverdue ? 'text-red-700 font-bold' : ''}">${record.due_date}</td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <button onclick="ApexLibFrontend.processReturn(${record.record_id})" 
+                                            class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-md shadow-md transition duration-150">
+                                        Mark Returned
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                } catch (error) {
+                    recordsBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-red-500">Failed to load records for return.</td></tr>';
+                    console.error('Return records error:', error);
+                }
+            },
+
+            // R9: Book Return (Transaction)
+            processReturn: async function(recordId) {
+                const token = localStorage.getItem('jwtToken');
+                
+                // CRITICAL: R9 requires an atomic transaction on the backend
+                if (!confirm(`Confirm return for Record ID ${recordId}? This triggers an atomic transaction (R9).`)) return;
+
+                try {
+                    // Placeholder for API call (R9)
+                    const response = await fetch(`${API_BASE_URL}/return/${recordId}`, {
+                        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    // Mock success
+                    alert(`✅ Return processed for Record ID ${recordId}! (Transaction R9 completed: Update return_date & Increment available_copies)`);
+                    this.loadRecordsForReturn();
+                    this.searchBooks(); 
+                    
+                } catch (error) {
+                    alert('❌ Network error during return process.');
+                    console.error('Return processing error:', error);
+                }
+            },
+            
+            // R5: Placeholder for viewing detailed information
+            viewBookDetails(bookId) {
+                alert(`R5: Displaying full details for Book ID ${bookId}. This would involve a dedicated modal or page view fetching GET ${API_BASE_URL}/books/${bookId}.`);
+            }
+        };
+
+        // Attach event listeners
+        document.getElementById('loginForm').addEventListener('submit', ApexLibFrontend.handleLogin.bind(ApexLibFrontend));
+        document.getElementById('addBookForm').addEventListener('submit', ApexLibFrontend.addBook.bind(ApexLibFrontend));
+
+        // Initialize the application state on load
+        window.onload = () => ApexLibFrontend.checkAuth();
+    </script>
+</body>
+</html>
+
